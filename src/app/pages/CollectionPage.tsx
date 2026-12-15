@@ -1,91 +1,6 @@
 import { Newsletter } from "../components/Newsletter";
 import { CategoryFilter } from "../components/CategoryFilter";
-import { motion } from "motion/react";
-import { ImageWithFallback } from "../components/figma/ImageWithFallback";
-import { menProducts } from "./MenPage";
-import { womenProducts } from "./WomenPage";
-import { kidsProducts } from "./KidsPage";
-import { accessoriesProducts } from "./AccessoriesPage";
-import { leatherProducts } from "./LeatherPage";
-import { denimProducts } from "./DenimPage";
-import { performanceShortsProduct } from "./MenPage";
-import { Link } from "react-router";
-import { productSlug } from "../productCatalog";
-import { ridingGearProducts } from "../ridingGearCatalog";
 import { CmsProductsGrid } from "../components/CmsProductsGrid";
-
-
-const collectionProducts = [
-  ...menProducts.filter((product) => product !== performanceShortsProduct),
-  ...womenProducts,
-  ...kidsProducts,
-  ...accessoriesProducts,
-  ...leatherProducts,
-  ...denimProducts,
-  ...ridingGearProducts,
-  performanceShortsProduct,
-].map((product, index) => ({
-  ...product,
-  collectionId: index + 1,
-}));
-
-function ProductCard({ product, index }: { product: typeof collectionProducts[0]; index: number }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.08 }}
-      className="group relative"
-    >
-      {/* Image container */}
-      <div className="relative overflow-hidden bg-card aspect-[3/4]">
-        <ImageWithFallback
-          src={product.image}
-          alt={product.alt}
-          className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
-        />
-        <Link to={`/products/${productSlug(product.name)}`} aria-label={`View details for ${product.name}`} className="absolute inset-0 z-[1]" />
-
-        {/*
-        <div
-          className="absolute top-4 left-4 px-2 py-1"
-          style={{
-            background: product.tag === "SALE" ? "#d4183d" : product.tag === "HOT" ? "#c8a84b" : product.tag === "BEST" ? "#c8a84b" : "#f0ebe0",
-            color: product.tag === "HOT" || product.tag === "BEST" ? "#080808" : product.tag === "SALE" ? "#fff" : "#080808",
-            fontFamily: "'Barlow Condensed', sans-serif",
-            fontSize: "10px",
-            fontWeight: 800,
-            letterSpacing: "0.15em",
-          }}
-        >
-          {product.tag}
-        </div>
-        */}
-
-        {/*
-        <button
-          className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center bg-background/80 backdrop-blur-sm hover:bg-accent transition-all duration-200"
-        >
-          <Heart size={14} />
-        </button>
-        */}
-      </div>
-
-      {/* Product info */}
-      <div className="pt-3">
-        <Link to={`/products/${productSlug(product.name)}`} className="inline-block hover:text-accent">
-        <h3
-          className="text-foreground mb-1"
-          style={{ fontFamily: "'Barlow Condensed', sans-serif", fontSize: "16px", fontWeight: 700, letterSpacing: "0.05em" }}
-        >
-          {product.name}
-        </h3>
-        </Link>
-      </div>
-    </motion.div>
-  );
-}
 
 export function CollectionPage() {
   return (
@@ -117,9 +32,6 @@ export function CollectionPage() {
       {/* Products grid */}
       <div className="px-6 md:px-16 pb-16">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-          {collectionProducts.map((product, i) => (
-            <ProductCard key={product.collectionId} product={product} index={i} />
-          ))}
           <CmsProductsGrid />
         </div>
       </div>

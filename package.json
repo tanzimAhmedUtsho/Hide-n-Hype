@@ -7,6 +7,7 @@
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node scripts/prerender.mjs",
     "dev": "vite",
     "admin:dev": "node admin/scripts/admin-dev.mjs",
+    "admin:import-static-products": "node admin/scripts/import-static-products.mjs",
     "admin:build": "next build admin",
     "admin:start": "node admin/scripts/admin-start.mjs",
     "admin:migrate": "node admin/scripts/migrate-sqlite-to-mongodb.mjs"

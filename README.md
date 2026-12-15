@@ -54,6 +54,8 @@ The admin includes a dashboard, searchable and paginated content tables, CRUD fo
 
 The homepage newsletter form now saves subscriptions to the CMS database. The bag panel submits product enquiries, which appear as pending orders in the admin. The storefront currently has no cart checkout or payment processor, so an enquiry is not a paid or confirmed order. The Vite site calls `VITE_CMS_API_URL` (see root `.env.example`); set this to the reachable CMS URL for local or deployed use. Set `STOREFRONT_ORIGIN` in `admin/.env.local` to the public site's origin for cross-origin form requests. Newsletter and order endpoints validate inputs, limit request rates, and restrict browser origins.
 
+All storefront product collections, search, product detail pages, homepage category cards, and Lookbook stories read from the CMS. To import the previous code-based catalog, initialize homepage category cards, and add the original Lookbook stories to an existing MongoDB database, run `pnpm.cmd admin:import-static-products` from the repository root. It adds missing products and Lookbook items, fills only missing category settings, and preserves existing product records and category edits. New databases receive the initial catalog, categories, and Lookbook stories automatically.
+
 Keep `admin/.env.local` private; it contains the MongoDB connection string and admin session secret. The storefront reads published products from the CMS public API, and newsletter subscriptions and order enquiries are saved to the same MongoDB database.
 
 ### Deploying the CMS alongside the Vercel storefront

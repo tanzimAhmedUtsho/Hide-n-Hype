@@ -1,22 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { getDb, publicAdmin } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import staticCategories from "../data/static-categories.json";
+import staticLookbook from "../data/static-lookbook.json";
+import staticProducts from "../data/static-products.json";
 
-export const collections = ["products", "categories", "media", "pages", "articles", "videos", "team", "orders", "landingPages", "coupons", "subscribers", "admins"] as const;
+export const collections = ["products", "categories", "media", "pages", "articles", "videos", "lookbook", "team", "orders", "landingPages", "coupons", "subscribers", "admins"] as const;
 export type Collection = typeof collections[number];
 export type Entry = { id: string; [key: string]: unknown };
 type DbItem = { _id: string; collection: string; lookup_key: string | null; data: Entry; created_at: string; updated_at: string; deleted_at?: string };
 type AdminRecord = { _id: string; email: string; name: string; password_hash: string; role: string; status: string; created_at: string; updated_at: string };
 
-const starterProducts = [
-  { id: "p-shadow-tee", name: "Shadow Oversized Tee", slug: "shadow-oversized-tee", sku: "HNH-TEE-001", category: "T-shirts", price: 1290, salePrice: "", stock: 24, status: "published", image: "https://images.unsplash.com/photo-1779040620684-17e2384f2f1e?w=600&h=750&fit=crop&auto=format", sizes: "S, M, L, XL", colors: "Black, Bone", description: "Premium oversized cotton tee." },
-  { id: "p-denim", name: "Classic Denim Jeans", slug: "classic-denim-jeans", sku: "HNH-DNM-001", category: "Denim", price: 2490, salePrice: "", stock: 12, status: "published", image: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&h=750&fit=crop&auto=format", sizes: "30, 32, 34, 36", colors: "Indigo, Black", description: "Everyday relaxed denim." },
-];
-const seedCategories = ["T-shirts", "Denim", "Hoodies", "Jackets", "Accessories"].map((name, i) => ({ id: `cat-${i + 1}`, name, slug: name.toLowerCase().replaceAll(" ", "-"), description: "" }));
 const seedPages = ["Home", "About", "Contact", "FAQ", "Privacy Policy"].map(name => ({ id: name.toLowerCase().replaceAll(" ", "-"), title: name, slug: name.toLowerCase().replaceAll(" ", "-"), status: "published", content: "" }));
 
 function lookupKey(collection: Collection, input: Record<string, unknown>) {
-  if (collection === "products" || collection === "categories" || collection === "landingPages") return String(input.slug ?? "").trim().toLowerCase() || null;
+  if (collection === "products" || collection === "categories" || collection === "landingPages" || collection === "lookbook") return String(input.slug ?? "").trim().toLowerCase() || null;
   if (collection === "coupons") return String(input.code ?? "").trim().toLowerCase() || null;
   if (collection === "subscribers") return String(input.email ?? "").trim().toLowerCase() || null;
   return null;
@@ -38,7 +36,7 @@ async function seedIfNeeded() {
   const items = db.collection<DbItem>("cms_items");
   if (await items.countDocuments()) return;
   const now = new Date().toISOString();
-  const values = [["products", starterProducts], ["categories", seedCategories], ["pages", seedPages]] as const;
+  const values = [["products", staticProducts], ["categories", staticCategories], ["lookbook", staticLookbook], ["pages", seedPages]] as const;
   await items.insertMany(values.flatMap(([collection, entries]) => entries.map(item => ({
     _id: item.id, collection, lookup_key: lookupKey(collection, item), data: item as Entry, created_at: now, updated_at: now,
   }))));
@@ -53,7 +51,18 @@ export async function listItems(collection: Collection): Promise<Entry[]> {
   await seedIfNeeded();
   const filter = collection === "products" ? { collection, deleted_at: { $exists: false } } : { collection };
   const rows = await db.collection<DbItem>("cms_items").find(filter).sort({ created_at: -1 }).toArray();
-  return rows.map(row => row.data);
+  const entries = rows.map(row => row.data);
+  if (collection === "products") {
+    return entries
+      .map((data, index) => ({ data, index }))
+      .sort((left, right) => {
+        const leftOrder = left.data.sortOrder === undefined || left.data.sortOrder === null || left.data.sortOrder === "" ? Number.POSITIVE_INFINITY : Number(left.data.sortOrder);
+        const rightOrder = right.data.sortOrder === undefined || right.data.sortOrder === null || right.data.sortOrder === "" ? Number.POSITIVE_INFINITY : Number(right.data.sortOrder);
+        return leftOrder - rightOrder || left.index - right.index;
+      })
+      .map(entry => entry.data);
+  }
+  return entries;
 }
 
 export async function listTrashedProducts(): Promise<Entry[]> {

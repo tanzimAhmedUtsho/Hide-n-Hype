@@ -1,5 +1,4 @@
-import { catalogProductRoutes } from "./productCatalog";
-import { ridingGearProducts } from "./ridingGearCatalog";
+
 
 export const siteUrl = "https://www.hidenhype.com";
 export const socialImageUrl = `${siteUrl}/hnh-social-preview.png`;
@@ -88,17 +87,3 @@ export const pageMetadata: Record<string, { title: string; description: string }
       "Hide n Hype supports global buyers with apparel sourcing, manufacturing, sampling, quality control, and export coordination from Bangladesh.",
   },
 };
-
-for (const product of catalogProductRoutes) {
-  pageMetadata[`/products/${product.slug}`] = {
-    title: `${product.name} | Hide n Hype`,
-    description: `Explore the ${product.name} in the Hide n Hype ${product.category} collection. View product details and contact us about this style.`,
-  };
-}
-
-for (const product of ridingGearProducts) {
-  pageMetadata[`/products/${product.slug}`] = {
-    title: `${product.name} | Hide n Hype`,
-    description: `${product.alt} Explore this motorcycle riding gear style from Hide n Hype and contact us for product enquiries.`,
-  };
-}

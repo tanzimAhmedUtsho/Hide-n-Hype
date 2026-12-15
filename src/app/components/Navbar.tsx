@@ -3,25 +3,9 @@ import { ShoppingBag, Search, Menu, X, ChevronDown, Mail, UserRound } from "luci
 import { motion, AnimatePresence } from "motion/react";
 import { Link, useLocation } from "react-router";
 import logoImage from "../../imports/logo.png";
-import { menProducts } from "../pages/MenPage";
-import { womenProducts } from "../pages/WomenPage";
-import { kidsProducts } from "../pages/KidsPage";
-import { accessoriesProducts } from "../pages/AccessoriesPage";
-import { leatherProducts } from "../pages/LeatherPage";
-import { denimProducts } from "../pages/DenimPage";
 import { productSlug } from "../productCatalog";
-import { ridingGearProducts } from "../ridingGearCatalog";
+import { loadCmsProducts, type CmsProduct } from "../cmsProducts";
 import { customerAccountUrl, customerProfileChangedEvent, getCustomerAccount, type CustomerProfile } from "../customerAccount";
-
-const searchableProducts = [
-  ...menProducts.map((product) => ({ ...product, category: "Men", path: `/products/${productSlug(product.name)}` })),
-  ...womenProducts.map((product) => ({ ...product, category: "Women", path: `/products/${productSlug(product.name)}` })),
-  ...kidsProducts.map((product) => ({ ...product, category: "Kids", path: `/products/${productSlug(product.name)}` })),
-  ...denimProducts.map((product) => ({ ...product, category: "Denim", path: `/products/${productSlug(product.name)}` })),
-  ...accessoriesProducts.map((product) => ({ ...product, category: "Accessories", path: `/products/${productSlug(product.name)}` })),
-  ...leatherProducts.map((product) => ({ ...product, category: "Leather Items", path: `/products/${productSlug(product.name)}` })),
-  ...ridingGearProducts.map((product) => ({ ...product, path: `/products/${product.slug}` })),
-];
 
 const searchableCategories = [
   { name: "Men", path: "/collection/men" },
@@ -72,12 +56,18 @@ export function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [cmsProducts, setCmsProducts] = useState<CmsProduct[]>([]);
   const [orderForm, setOrderForm] = useState({ customer: "", email: "", phone: "", shippingAddress: "", product: "", message: "" });
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderMessage, setOrderMessage] = useState("");
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const location = useLocation();
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCmsProducts(controller.signal).then(setCmsProducts).catch(() => setCmsProducts([]));
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     const refreshAccount = () => { getCustomerAccount().then(result => {
       const customer = result.profile ?? null;
@@ -93,6 +83,10 @@ export function Navbar() {
     await fetch(customerAccountUrl, { method: "DELETE", credentials: "include" }).catch(() => undefined);
     setCustomerProfile(null); setProfileMenuOpen(false);
   }
+  const searchableProducts = useMemo(() => cmsProducts.map(product => {
+    const category = product.collection || product.category || "Collection";
+    return { ...product, category, path: `/products/${product.slug || productSlug(product.name)}` };
+  }), [cmsProducts]);
   const searchResults = useMemo(() => {
     const query = normalizeSearchText(searchQuery);
     if (!query) return { products: [], categories: [] };
@@ -130,7 +124,7 @@ export function Navbar() {
         .filter((category) => normalizeSearchText(category.name).includes(query))
         .slice(0, 3),
     };
-  }, [searchQuery]);
+  }, [searchQuery, searchableProducts]);
 
   async function submitOrderInquiry(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -465,7 +459,7 @@ export function Navbar() {
                 <form onSubmit={submitOrderInquiry} className="grid gap-3">
                   <select required aria-label="Choose a product or style" value={orderForm.product} onChange={event => setOrderForm(current => ({ ...current, product: event.target.value }))} className="w-full border border-border bg-background px-3 py-3 text-sm text-foreground">
                     <option value="">Choose a product or style</option>
-                    {searchableProducts.map(product => <option key={`${product.category}-${product.name}`} value={`${product.name} (${product.category})`}>{product.name} · {product.category}</option>)}
+                    {searchableProducts.map(product => <option key={`${product.id}-${product.category}`} value={`${product.name} (${product.category})`}>{product.name} · {product.category}</option>)}
                   </select>
                   <input required maxLength={120} value={orderForm.customer} onChange={event => setOrderForm(current => ({ ...current, customer: event.target.value }))} placeholder="Your name" autoComplete="name" className="w-full border border-border bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground" />
                   <input required type="email" maxLength={254} value={orderForm.email} onChange={event => setOrderForm(current => ({ ...current, email: event.target.value }))} placeholder="Email address" autoComplete="email" className="w-full border border-border bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground" />
