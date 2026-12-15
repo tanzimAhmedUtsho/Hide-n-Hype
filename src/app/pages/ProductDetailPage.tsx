@@ -120,7 +120,7 @@ export function ProductDetailPage() {
             style={product.category === "Riding Gear" ? { backgroundColor: activeImageBackground } : undefined}
           >
             <div className="aspect-[4/4.6]">
-              <ImageWithFallback src={activeImage} alt={product.alt} loading="eager" fetchPriority="high" className={`h-full w-full ${product.category === "Riding Gear" ? "object-contain" : "object-cover object-top"}`} />
+              {activeImage && <ImageWithFallback src={activeImage} alt={product.alt} loading="eager" fetchPriority="high" className={`h-full w-full ${product.category === "Riding Gear" ? "object-contain" : "object-cover object-top"}`} />}
             </div>
             {productImages.length > 1 && (
               <div className="grid grid-cols-2 gap-2 border-t border-black/10 p-2">

@@ -34,7 +34,7 @@ export const denimProducts = [
     id: 4,
     name: "Denim Cargo Pants",
     tag: "NEW",
-    image: "https://images.unsplash.com/photo-1548883354-94bcfe321cbb?w=600&h=750&fit=crop&auto=format",
+    image: "",
     alt: "Blue denim cargo pants",
     colorOptions: ["#41678a", "#1a1a1a"],
   },
@@ -42,7 +42,7 @@ export const denimProducts = [
     id: 5,
     name: "Washed Denim Shirt",
     tag: "BEST",
-    image: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600&h=750&fit=crop&auto=format",
+    image: "",
     alt: "Washed blue denim shirt",
     colorOptions: ["#41678a", "#a9a9a9"],
   },
@@ -66,11 +66,11 @@ function ProductCard({ product, index }: { product: typeof denimProducts[number]
       className="group relative"
     >
       <div className="relative overflow-hidden bg-card aspect-[3/4]">
-        <ImageWithFallback
+        {product.image && <ImageWithFallback
           src={product.image}
           alt={product.alt}
           className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
-        />
+        />}
         <Link to={`/products/${productSlug(product.name)}`} aria-label={`View details for ${product.name}`} className="absolute inset-0 z-[1]" />
         {/*
         <div
