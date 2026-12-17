@@ -50,7 +50,11 @@ export async function listItems(collection: Collection): Promise<Entry[]> {
   }
   await seedIfNeeded();
   const filter = collection === "products" ? { collection, deleted_at: { $exists: false } } : { collection };
-  const rows = await db.collection<DbItem>("cms_items").find(filter).sort({ created_at: -1 }).toArray();
+  const items = db.collection<DbItem>("cms_items");
+  const cursor = items.find(filter);
+  const rows = await (collection === "team"
+    ? cursor.sort({ created_at: 1, _id: 1 })
+    : cursor.sort({ created_at: -1 })).toArray();
   const entries = rows.map(row => row.data);
   if (collection === "products") {
     return entries

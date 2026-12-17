@@ -5,7 +5,6 @@ export type CmsTeamMember = {
   location?: string;
   image?: string;
   bio?: string;
-  sortOrder?: number;
 };
 
 const cmsApiBase = (import.meta.env.VITE_CMS_API_URL || "http://localhost:3000").replace(/\/+$/, "");

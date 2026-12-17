@@ -14,8 +14,7 @@ export async function GET(request: NextRequest) {
     const members = await listItems("team");
     const published = members
       .filter(member => String(member.status ?? "active").toLowerCase() === "active")
-      .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0))
-      .map(({ id, name, designation, location, image, bio, sortOrder }) => ({ id, name, designation, location, image, bio, sortOrder }));
+      .map(({ id, name, designation, location, image, bio }) => ({ id, name, designation, location, image, bio }));
     return publicJson(request, published);
   } catch {
     return publicJson(request, { error: "Could not load team members." }, 500);
