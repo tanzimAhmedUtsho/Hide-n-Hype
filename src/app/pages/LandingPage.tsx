@@ -20,6 +20,7 @@ import { ContactPage } from "./ContactPage";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { LiveChat } from "../components/LiveChat";
+import { completeLeadTracking, createLeadTrackingPayload } from "../marketing";
 
 const websitePageComponents: Record<string, ComponentType> = {
   home: Home, "new-arrivals": NewArrivalsPage, sale: SalePage, collection: CollectionPage,
@@ -77,15 +78,18 @@ export function LandingPage() {
     setSending(true); setError(""); setNotice("");
     const data = new FormData(event.currentTarget);
     const utm = new URLSearchParams(window.location.search);
+    const marketing = createLeadTrackingPayload(page.productName || page.title);
     const payload = {
       customer: String(data.get("name") ?? "").trim(), email: String(data.get("email") ?? "").trim(),
       phone: String(data.get("phone") ?? "").trim(), shippingAddress: String(data.get("address") ?? "").trim(),
       product: page.productName || page.title, message: String(data.get("message") ?? "").trim(), landingPageSlug: page.slug,
       utmSource: utm.get("utm_source") ?? "", utmMedium: utm.get("utm_medium") ?? "", utmCampaign: utm.get("utm_campaign") ?? "",
+      ...marketing,
     };
     try {
       const response = await fetch(`${cmsApiBase}/api/public/orders`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not send your enquiry.");
+      completeLeadTracking(marketing.eventId, page.productName || page.title);
       formElement.reset(); setNotice(`Thanks — your enquiry ${result.orderNumber} has been sent. Our team will contact you.`);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not send your enquiry."); }
     finally { setSending(false); }

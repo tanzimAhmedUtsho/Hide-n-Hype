@@ -2,6 +2,7 @@
 import { createContactInquiry, isCustomerBlocked } from "@/lib/store";
 import { notifyNewInquiry } from "@/lib/notifications";
 import { isOriginAllowed, preflight, publicJson } from "@/lib/cors";
+import { sendMetaLeadEvent } from "@/lib/meta-conversions";
 
 export const runtime = "nodejs";
 const attempts = new Map<string, { count: number; reset: number }>();
@@ -15,6 +16,7 @@ export async function POST(request: NextRequest) {
   const current = attempts.get(ip);
   if (current && current.reset > Date.now() && current.count >= 8) return publicJson(request, { error: "Too many enquiries. Please try again later." }, 429);
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  const metaTracking = { eventId: String(body?.eventId ?? "").slice(0, 100), marketingConsent: body?.marketingConsent === true, eventSourceUrl: String(body?.eventSourceUrl ?? "").slice(0, 2000), fbp: String(body?.fbp ?? "").slice(0, 200), fbc: String(body?.fbc ?? "").slice(0, 200), contentName: String(body?.contentName ?? "").slice(0, 200), email: String(body?.email ?? ""), phone: String(body?.phone ?? "") };
   const inquiry = {
     customer: String(body?.customer ?? "").trim(), email: String(body?.email ?? "").trim(),
     phone: String(body?.phone ?? "").trim(), shippingAddress: String(body?.shippingAddress ?? "").trim(),
@@ -30,6 +32,7 @@ export async function POST(request: NextRequest) {
     if (await isCustomerBlocked(inquiry.email, inquiry.phone)) return publicJson(request, { error: "We are unable to accept this enquiry. Please contact our team for assistance." }, 403);
     const order = await createContactInquiry(inquiry);
     if (order) await notifyNewInquiry(order);
+    if (order) await sendMetaLeadEvent(metaTracking, request).catch((error) => console.warn("Meta CAPI lead delivery failed.", error));
     attempts.set(ip, { count: current && current.reset > Date.now() ? current.count + 1 : 1, reset: current && current.reset > Date.now() ? current.reset : Date.now() + 60 * 60 * 1000 });
     return publicJson(request, { ok: true, orderNumber: order?.orderNumber }, 201);
   } catch {

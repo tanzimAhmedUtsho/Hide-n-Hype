@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react";
 import { Check, Cookie, Settings2, X } from "lucide-react";
-import { getPrivacyConsent, initializeAnalyticsConsent, saveAnalyticsConsent } from "../analytics";
+import { getPrivacyConsent, initializeAnalyticsConsent, savePrivacyConsent } from "../analytics";
 
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
+  const [marketingEnabled, setMarketingEnabled] = useState(false);
 
   useEffect(() => {
     initializeAnalyticsConsent();
     const consent = getPrivacyConsent();
     setAnalyticsEnabled(Boolean(consent?.analytics));
+    setMarketingEnabled(Boolean(consent?.marketing));
     setVisible(!consent);
 
     const openSettings = () => {
       const saved = getPrivacyConsent();
       setAnalyticsEnabled(Boolean(saved?.analytics));
+      setMarketingEnabled(Boolean(saved?.marketing));
       setSettingsOpen(true);
       setVisible(true);
     };
@@ -23,9 +26,10 @@ export function CookieConsent() {
     return () => window.removeEventListener("hnh:open-cookie-settings", openSettings);
   }, []);
 
-  function chooseAnalytics(allowed: boolean) {
-    saveAnalyticsConsent(allowed);
-    setAnalyticsEnabled(allowed);
+  function chooseConsent(analytics: boolean, marketing: boolean) {
+    savePrivacyConsent(analytics, marketing);
+    setAnalyticsEnabled(analytics);
+    setMarketingEnabled(marketing);
     setVisible(false);
     setSettingsOpen(false);
   }
@@ -59,24 +63,21 @@ export function CookieConsent() {
           </div>
 
           <p className="mt-2 max-w-2xl text-xs leading-6 text-muted-foreground sm:text-sm">
-            Essential storage keeps your choice. With your permission, Google Analytics measures visits and site use so we can understand performance. Analytics stays off unless you allow it. You can change your choice any time in Cookie Settings.
+            Essential storage keeps your choice. Optional analytics helps us understand site use. Marketing measurement helps us measure ad enquiries. Both stay off unless you allow them. You can change your choices any time in Cookie Settings.
           </p>
 
           {settingsOpen && (
             <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-white/[0.03] p-3">
-              <div>
-                <p className="text-sm font-medium text-foreground">Google Analytics</p>
-                <p className="text-xs leading-5 text-muted-foreground">Optional measurement cookies and page-view events.</p>
+              <div className="grid w-full gap-3">
+                {([["Google Analytics", "Optional site measurement and page views.", analyticsEnabled, setAnalyticsEnabled], ["Advertising measurement", "Meta Pixel and ad enquiry measurement, when configured.", marketingEnabled, setMarketingEnabled]] as const).map(([title, description, enabled, setEnabled]) => (
+                  <div key={title} className="flex items-center justify-between gap-4">
+                    <div><p className="text-sm font-medium text-foreground">{title}</p><p className="text-xs leading-5 text-muted-foreground">{description}</p></div>
+                    <button type="button" role="switch" aria-label={title} aria-checked={enabled} onClick={() => setEnabled((value) => !value)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${enabled ? "bg-accent" : "bg-white/20"}`}>
+                      <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${enabled ? "left-6" : "left-1"}`} />
+                    </button>
+                  </div>
+                ))}
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={analyticsEnabled}
-                onClick={() => setAnalyticsEnabled((enabled) => !enabled)}
-                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${analyticsEnabled ? "bg-accent" : "bg-white/20"}`}
-              >
-                <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${analyticsEnabled ? "left-6" : "left-1"}`} />
-              </button>
             </div>
           )}
 
@@ -86,19 +87,19 @@ export function CookieConsent() {
             </a>
             <div className="flex flex-col gap-2 sm:flex-row">
               {settingsOpen ? (
-                <button onClick={() => chooseAnalytics(analyticsEnabled)} className="inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-accent-foreground transition hover:brightness-110" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+                <button onClick={() => chooseConsent(analyticsEnabled, marketingEnabled)} className="inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-accent-foreground transition hover:brightness-110" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
                   <Check size={14} /> Save preference
                 </button>
               ) : (
                 <>
-                  <button onClick={() => { setAnalyticsEnabled(Boolean(getPrivacyConsent()?.analytics)); setSettingsOpen(true); }} className="rounded-md border border-white/15 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-foreground transition hover:border-white/30" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+                  <button onClick={() => { const saved = getPrivacyConsent(); setAnalyticsEnabled(Boolean(saved?.analytics)); setMarketingEnabled(Boolean(saved?.marketing)); setSettingsOpen(true); }} className="rounded-md border border-white/15 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-foreground transition hover:border-white/30" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
                     Customize
                   </button>
-                  <button onClick={() => chooseAnalytics(false)} className="rounded-md border border-white/15 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-foreground transition hover:border-white/30" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+                  <button onClick={() => chooseConsent(false, false)} className="rounded-md border border-white/15 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-foreground transition hover:border-white/30" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
                     Reject optional
                   </button>
-                  <button onClick={() => chooseAnalytics(true)} className="rounded-md bg-accent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-accent-foreground transition hover:brightness-110" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
-                    Allow analytics
+                  <button onClick={() => chooseConsent(true, true)} className="rounded-md bg-accent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-accent-foreground transition hover:brightness-110" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+                    Allow optional
                   </button>
                 </>
               )}

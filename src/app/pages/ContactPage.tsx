@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
+import { completeLeadTracking, createLeadTrackingPayload } from "../marketing";
 
 const countryDetails = [
   {
@@ -121,6 +122,7 @@ export function ContactPage() {
     setContactMessage("");
     const form = event.currentTarget;
     const data = new FormData(form);
+    const marketing = createLeadTrackingPayload(`Contact: ${String(data.get("inquiry") ?? "General")}`);
     const apiBase = import.meta.env.VITE_CMS_API_URL || "http://localhost:3000";
     try {
       const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/public/contact`, {
@@ -130,10 +132,12 @@ export function ContactPage() {
           customer: data.get("name"), email: data.get("email"), phone: data.get("phone"),
           shippingAddress: data.get("location"), inquiryType: data.get("inquiry"), message: data.get("message"),
           instagram: data.get("instagram"), facebook: data.get("facebook"), website: data.get("website"),
+          ...marketing,
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not send your enquiry.");
+      completeLeadTracking(marketing.eventId, marketing.contentName);
       setContactMessage(`Thank you. Your enquiry ${result.orderNumber} has been sent to our team.`);
       form.reset();
     } catch (error) {

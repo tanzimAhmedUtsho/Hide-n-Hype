@@ -6,6 +6,7 @@ import logoImage from "../../imports/logo.png";
 import { productSlug } from "../productCatalog";
 import { loadCmsProducts, type CmsProduct } from "../cmsProducts";
 import { customerAccountUrl, customerProfileChangedEvent, getCustomerAccount, type CustomerProfile } from "../customerAccount";
+import { completeLeadTracking, createLeadTrackingPayload } from "../marketing";
 
 const searchableCategories = [
   { name: "Men", path: "/collection/men" },
@@ -131,15 +132,17 @@ export function Navbar() {
     if (orderSubmitting) return;
     setOrderSubmitting(true);
     setOrderMessage("");
+    const marketing = createLeadTrackingPayload(orderForm.product || "Store enquiry");
     try {
       const apiBase = import.meta.env.VITE_CMS_API_URL || "http://localhost:3000";
       const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/public/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(orderForm),
+        body: JSON.stringify({ ...orderForm, ...marketing }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not send your enquiry.");
+      completeLeadTracking(marketing.eventId, marketing.contentName);
       setOrderMessage(`Thank you. Your enquiry ${result.orderNumber} has been sent. Our team will contact you to discuss your requirements.`);
       setOrderForm({ customer: "", email: "", phone: "", shippingAddress: "", product: "", message: "" });
     } catch (error) {

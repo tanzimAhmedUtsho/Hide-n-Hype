@@ -3,6 +3,7 @@ const CONSENT_STORAGE_KEY = "hnh-privacy-consent";
 
 type PrivacyConsent = {
   analytics: boolean;
+  marketing: boolean;
   updatedAt: string;
 };
 
@@ -10,11 +11,14 @@ declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    fbq?: (...args: unknown[]) => void;
   }
 }
 
 let gtmLoaded = false;
 let consentDefaultsSet = false;
+let metaPixelLoaded = false;
+const META_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID as string | undefined;
 
 function getSavedConsent(): PrivacyConsent | null {
   try {
@@ -22,7 +26,7 @@ function getSavedConsent(): PrivacyConsent | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PrivacyConsent>;
     return typeof parsed.analytics === "boolean"
-      ? { analytics: parsed.analytics, updatedAt: String(parsed.updatedAt ?? "") }
+      ? { analytics: parsed.analytics, marketing: parsed.marketing === true, updatedAt: String(parsed.updatedAt ?? "") }
       : null;
   } catch {
     return null;
@@ -31,6 +35,44 @@ function getSavedConsent(): PrivacyConsent | null {
 
 export function getPrivacyConsent() {
   return getSavedConsent();
+}
+
+function loadMetaPixel() {
+  if (metaPixelLoaded || !META_PIXEL_ID) return;
+  type PixelStub = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue: unknown[][]; loaded: boolean; version: string; push: (...args: unknown[]) => void; rev: string };
+  const fbq = ((...args: unknown[]) => {
+    if (fbq.callMethod) fbq.callMethod(...args);
+    else fbq.queue.push(args);
+  }) as PixelStub;
+  fbq.queue = [];
+  fbq.loaded = true;
+  fbq.version = "2.0";
+  fbq.push = fbq;
+  fbq.rev = "1.0";
+  window.fbq = fbq;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.appendChild(script);
+  fbq("init", META_PIXEL_ID);
+  fbq("track", "PageView");
+  metaPixelLoaded = true;
+}
+
+export function trackLead(eventId: string, contentName: string) {
+  const consent = getSavedConsent();
+  if (consent?.marketing) {
+    loadMetaPixel();
+    window.fbq?.("track", "Lead", { content_name: contentName }, { eventID: eventId });
+  }
+  if (consent?.analytics) {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: "generate_lead", event_id: eventId, content_name: contentName });
+  }
+}
+
+export function trackRouteView() {
+  if (metaPixelLoaded && getSavedConsent()?.marketing) window.fbq?.("track", "PageView");
 }
 
 function initializeConsentDefaults() {
@@ -72,6 +114,7 @@ export function initializeAnalyticsConsent() {
     });
     loadGoogleTagManager();
   }
+  if (getSavedConsent()?.marketing) loadMetaPixel();
 }
 
 function expireGoogleAnalyticsCookies() {
@@ -88,9 +131,18 @@ function expireGoogleAnalyticsCookies() {
   }
 }
 
-export function saveAnalyticsConsent(allowed: boolean) {
+function expireMetaCookies() {
+  const hostname = window.location.hostname;
+  const domain = hostname.split(".").length > 1 ? hostname.split(".").slice(-2).join(".") : hostname;
+  for (const name of ["_fbp", "_fbc"]) {
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${domain}; SameSite=Lax`;
+  }
+}
+
+export function savePrivacyConsent(analytics: boolean, marketing: boolean) {
   const previousConsent = getSavedConsent();
-  const consent = { analytics: allowed, updatedAt: new Date().toISOString() };
+  const consent = { analytics, marketing, updatedAt: new Date().toISOString() };
 
   try {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent));
@@ -98,7 +150,7 @@ export function saveAnalyticsConsent(allowed: boolean) {
     // The current page still honors this choice if browser storage is unavailable.
   }
 
-  if (allowed) {
+  if (analytics) {
     initializeConsentDefaults();
     window.gtag?.("consent", "update", {
       analytics_storage: "granted",
@@ -109,8 +161,11 @@ export function saveAnalyticsConsent(allowed: boolean) {
     loadGoogleTagManager();
   } else if (previousConsent?.analytics) {
     expireGoogleAnalyticsCookies();
-    window.location.reload();
   }
+
+  if (marketing) loadMetaPixel();
+  if (previousConsent?.marketing && !marketing) expireMetaCookies();
+  if ((previousConsent?.analytics && !analytics) || (previousConsent?.marketing && !marketing)) window.location.reload();
 
   return consent;
 }

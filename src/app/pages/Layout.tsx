@@ -6,6 +6,7 @@ import { LiveChat } from "../components/LiveChat";
 import { CookieConsent } from "../components/CookieConsent";
 import { pageMetadata, siteUrl, socialImageUrl } from "../seoMetadata";
 import { cmsProductImage, loadCmsProducts } from "../cmsProducts";
+import { trackRouteView } from "../analytics";
 
 function updateMetaTag(selector: string, attribute: string, key: string, value: string) {
   let element = document.head.querySelector<HTMLMetaElement>(selector);
@@ -54,7 +55,11 @@ function compactDescription(value: string, limit = 160) {
 }
 
 export function Layout() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+
+  useEffect(() => {
+    trackRouteView();
+  }, [pathname, search]);
 
   useEffect(() => {
     if (hash) {
